@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html class="dark" lang="fr">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>NMS Helper - Gestionnaire de Stations</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#6366F1", // indigo-500
+                        "background-light": "#F3F4F6", // gray-100
+                        "background-dark": "#1F2937", // gray-800
+                        "card-light": "#FFFFFF",
+                        "card-dark": "#374151", // gray-700
+                        "card-hover-light": "#F9FAFB", // gray-50
+                        "card-hover-dark": "#4B5563", // gray-600
+                        "border-light": "#E5E7EB", // gray-200
+                        "border-dark": "#4B5563", // gray-600
+                        "text-primary-light": "#111827", // gray-900
+                        "text-primary-dark": "#F9FAFB", // gray-50
+                        "text-secondary-light": "#6B7280", // gray-500
+                        "text-secondary-dark": "#D1D5DB", // gray-300
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.75rem", // 12px
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings:
+            'FILL' 0,
+            'wght' 400,
+            'GRAD' 0,
+            'opsz' 24
+        }
+        /* Styles pour la compatibilité avec le JavaScript existant */
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        .tab-button.active {
+            border-bottom: 2px solid #6366F1;
+            color: #6366F1;
+            font-weight: 600;
+        }
+        /* Styles pour les notes */
+        .note-content-display:empty:before {
+            content: attr(data-placeholder);
+            color: #9CA3AF;
+            pointer-events: none;
+        }
+        .note-content-display:focus {
+            outline: none;
+        }
+        .note-title-input::placeholder {
+            color: #9CA3AF;
+        }
+        .line-clamp-5 {
+            display: -webkit-box;
+            -webkit-line-clamp: 5;
+            line-clamp: 5;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body class="font-display bg-gradient-to-br from-indigo-400 to-purple-500 dark:from-indigo-900 dark:to-purple-900">
+    <div class="flex flex-col h-screen">
+        <header class="flex-shrink-0 py-8 text-center text-white">
+            <div class="flex items-center justify-center gap-4">
+                <span class="material-symbols-outlined !text-5xl" style="font-variation-settings: 'FILL' 1;">rocket_launch</span>
+                <h1 class="text-5xl font-bold">NMS Helper</h1>
+            </div>
+            <p class="mt-2 text-lg text-indigo-200">Gestionnaire de stations et inventaires pour No Man's Sky</p>
+        </header>
+
+        <main class="flex-grow p-4 pb-8 sm:p-8">
+            <div class="w-full max-w-7xl mx-auto bg-card-light dark:bg-card-dark rounded-xl shadow-2xl flex flex-col min-h-0">
+                <nav class="border-b border-border-light dark:border-border-dark">
+                    <div class="flex items-center justify-between px-8">
+                        <ul class="flex items-center gap-4 sm:gap-8">
+                            <li>
+                                <button class="tab-button flex items-center gap-2 py-4 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" data-tab="stations">
+                                    <span class="material-symbols-outlined">storefront</span> Stations
+                                </button>
+                            </li>
+                            <li>
+                                <button class="tab-button flex items-center gap-2 py-4 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" data-tab="colonies">
+                                    <span class="material-symbols-outlined">home</span> Colonies
+                                </button>
+                            </li>
+                            <li>
+                                <button class="tab-button flex items-center gap-2 py-4 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" data-tab="notes">
+                                    <span class="material-symbols-outlined">description</span> Notes
+                                </button>
+                            </li>
+                            <li>
+                                <button class="tab-button flex items-center gap-2 py-4 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" data-tab="cargo">
+                                    <span class="material-symbols-outlined">rocket</span> Expédition cargo
+                                </button>
+                            </li>
+                            <li>
+                                <button class="tab-button flex items-center gap-2 py-4 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" data-tab="enigmes">
+                                    <span class="material-symbols-outlined">psychology</span> Enigmes
+                                </button>
+                            </li>
+                        </ul>
+                        <button id="config-btn" class="flex items-center justify-center p-2 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary transition-colors" title="Configuration">
+                            <span class="material-symbols-outlined">settings</span>
+                        </button>
+                    </div>
+                </nav>
+
+                <div class="flex-grow p-6 sm:p-8 min-h-0 overflow-y-auto">
+                    <!-- Onglet Stations -->
+                    <div class="tab-panel" id="stations-tab">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <!-- Section de gestion des stations -->
+                            <section class="lg:col-span-1 flex flex-col gap-6">
+                                <div class="flex items-center justify-between">
+                                    <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                        <span class="material-symbols-outlined">storefront</span> Stations
+                                    </h2>
+                                    <button id="add-station-btn" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                        <span class="material-symbols-outlined !text-xl">add</span> Ajouter
+                                    </button>
+                                </div>
+                                
+                                <div class="relative">
+                                    <input type="text" id="station-search" placeholder="Rechercher une station..." class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                                    <button id="clear-station-search" class="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary" style="display: none;">
+                                        <span class="material-symbols-outlined">close</span>
+                                    </button>
+                                </div>
+                                
+                                <div id="stations-list" class="flex flex-col gap-4 overflow-y-auto pr-2 -mr-2">
+                                    <!-- Les stations seront ajoutées dynamiquement ici -->
+                                </div>
+                            </section>
+
+                            <!-- Section d'inventaire de la station sélectionnée -->
+                            <section class="lg:col-span-1 flex flex-col gap-6">
+                                <div class="flex items-center justify-between">
+                                    <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                        <span class="material-symbols-outlined">inventory</span> Inventaire
+                                    </h2>
+                                    <div id="selected-station-info" class="text-sm text-text-secondary-light dark:text-text-secondary-dark">
+                                        Sélectionnez une station
+                                    </div>
+                                </div>
+                                
+                                <div class="flex flex-col gap-2">
+                                    <div class="relative">
+                                        <input type="text" id="item-input" placeholder="Ajouter un item..." class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark" autocomplete="off"/>
+                                        <div id="autocomplete-suggestions" class="absolute z-10 w-full mt-1 bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-lg shadow-lg max-h-60 overflow-y-auto"></div>
+                                    </div>
+                                    <button id="add-item-btn" class="flex items-center justify-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                        <span class="material-symbols-outlined !text-xl">add</span> Ajouter
+                                    </button>
+                                </div>
+                                
+                                <div id="inventory-list" class="flex flex-col gap-2 overflow-y-auto">
+                                    <!-- L'inventaire de la station sélectionnée apparaîtra ici -->
+                                </div>
+                            </section>
+
+                            <!-- Section de recherche -->
+                            <section class="lg:col-span-1 flex flex-col gap-6">
+                                <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                    <span class="material-symbols-outlined">search</span> Recherche d'items
+                                </h2>
+                                <div class="flex gap-2">
+                                    <input type="text" id="item-search" placeholder="Rechercher un item..." class="flex-1 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                                    <button id="search-btn" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                        <span class="material-symbols-outlined">search</span>
+                                    </button>
+                                </div>
+                                <div id="search-results" class="flex flex-col gap-2 overflow-y-auto">
+                                    <!-- Les résultats de recherche apparaîtront ici -->
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- Onglet Colonies -->
+                    <div class="tab-panel" id="colonies-tab">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <!-- Colonne de gauche : Liste des colonies + Économie -->
+                            <div class="lg:col-span-1 flex flex-col gap-6">
+                                <!-- Section de gestion des colonies -->
+                                <section class="flex flex-col gap-6">
+                                    <div class="flex items-center justify-between">
+                                        <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                            <span class="material-symbols-outlined">home</span> Colonies
+                                        </h2>
+                                        <button id="add-colony-btn" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                            <span class="material-symbols-outlined !text-xl">add</span> Ajouter
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="text" id="colony-search" placeholder="Rechercher une colonie..." class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                                        <button id="clear-colony-search" class="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary" style="display: none;">
+                                            <span class="material-symbols-outlined">close</span>
+                                        </button>
+                                    </div>
+                                    
+                                    <div id="colonies-list" class="flex flex-col gap-4 overflow-y-auto pr-2 -mr-2">
+                                        <!-- Les colonies seront ajoutées dynamiquement ici -->
+                                    </div>
+                                </section>
+
+                                <!-- Section économie -->
+                                <section class="flex flex-col gap-6" id="colony-economy-section">
+                                    <!-- Le contenu sera généré dynamiquement -->
+                                </section>
+                            </div>
+
+                            <!-- Colonne de droite : Items requis + Bâtiments -->
+                            <div class="lg:col-span-2 flex flex-col gap-6">
+                                <!-- Section des items requis totaux -->
+                                <section class="flex flex-col gap-4">
+                                    <div class="flex items-center justify-between">
+                                        <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                            <span class="material-symbols-outlined">list_alt</span> Items requis totaux
+                                        </h2>
+                                        <div class="flex items-center gap-2">
+                                            <label class="flex items-center gap-2 cursor-pointer text-text-primary-light dark:text-text-primary-dark">
+                                                <input type="checkbox" id="show-all-colonies-requirements" class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"/>
+                                                <span>Toutes les colonies</span>
+                                            </label>
+                                            <span id="total-items-count" class="bg-background-light dark:bg-background-dark text-text-secondary-light dark:text-text-secondary-dark text-sm px-3 py-1 rounded-full font-medium">0 items requis</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="colony-required-items" class="flex flex-col gap-2">
+                                        <!-- Les items requis totaux apparaîtront ici -->
+                                    </div>
+                                </section>
+
+                                <!-- Section des bâtiments de la colonie sélectionnée -->
+                                <section class="flex flex-col gap-4">
+                                    <div class="flex items-center justify-between">
+                                        <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                            <span class="material-symbols-outlined">apartment</span> Bâtiments
+                                        </h2>
+                                        <div id="selected-colony-info" class="text-sm text-text-secondary-light dark:text-text-secondary-dark">
+                                            Sélectionnez une colonie
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="text" id="building-search" placeholder="Rechercher un bâtiment..." class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                                        <button id="clear-building-search" class="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary-light dark:text-text-secondary-dark hover:text-primary" style="display: none;">
+                                            <span class="material-symbols-outlined">close</span>
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="flex gap-2">
+                                        <input type="text" id="building-name-input" placeholder="Nom du bâtiment..." class="flex-1 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark" autocomplete="off"/>
+                                        <select id="building-level-select" class="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark">
+                                            <option value="C">Niveau C</option>
+                                            <option value="B">Niveau B</option>
+                                            <option value="A">Niveau A</option>
+                                            <option value="S">Niveau S</option>
+                                        </select>
+                                        <button id="add-building-btn" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                            <span class="material-symbols-outlined !text-xl">add</span> Ajouter
+                                        </button>
+                                    </div>
+                                    
+                                    <div id="colony-buildings" class="flex flex-col gap-2 overflow-y-auto">
+                                        <!-- Les bâtiments de la colonie sélectionnée apparaîtront ici -->
+                                    </div>
+                                </section>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Onglet Notes -->
+                    <div class="tab-panel" id="notes-tab">
+                        <section class="flex flex-col gap-6">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                    <span class="material-symbols-outlined">description</span> Notes
+                                </h2>
+                                <button id="add-note-btn" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                    <span class="material-symbols-outlined !text-xl">add</span> Ajouter une note
+                                </button>
+                            </div>
+                            
+                            <div id="notes-list" class="flex flex-col gap-4 mt-4">
+                                <!-- Les notes seront ajoutées dynamiquement ici -->
+                            </div>
+                        </section>
+                    </div>
+                    
+                    <!-- Onglet Expédition cargo -->
+                    <div class="tab-panel" id="cargo-tab">
+                        <section class="flex flex-col gap-6">
+                            <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                <span class="material-symbols-outlined">rocket</span> Expéditions cargo
+                            </h2>
+                            
+                            <div class="flex flex-wrap items-center gap-4">
+                                <div class="flex items-center gap-2">
+                                    <label for="cargo-hours" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Heures :</label>
+                                    <input type="number" id="cargo-hours" min="0" max="23" value="0" class="w-20 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label for="cargo-minutes" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Minutes :</label>
+                                    <input type="number" id="cargo-minutes" min="0" max="59" value="0" class="w-20 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                                </div>
+                                <button id="add-cargo-expedition-btn" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                                    <span class="material-symbols-outlined !text-xl">add</span> Ajouter une expédition
+                                </button>
+                            </div>
+                            
+                            <div id="cargo-expeditions-list" class="flex flex-col gap-4">
+                                <!-- Les expéditions seront ajoutées dynamiquement ici -->
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Onglet Enigmes -->
+                    <div class="tab-panel" id="enigmes-tab">
+                        <section class="flex flex-col gap-6">
+                            <h2 class="text-2xl font-bold text-text-primary-light dark:text-text-primary-dark flex items-center gap-2">
+                                <span class="material-symbols-outlined">psychology</span> Enigmes
+                            </h2>
+                            
+                            <div class="bg-card-hover-light dark:bg-card-hover-dark p-6 rounded-lg border border-border-light dark:border-border-dark">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-text-primary-light dark:text-text-primary-dark font-mono text-sm">
+                                    <div>1 – 2 – 6 – 24 – 120 – XXX = 720</div>
+                                    <div>1 - 3 - 4 - 7 - 11 - 18 - XX = 29</div>
+                                    <div>1 - 5 - 3 - 7 - 5 - 9 - X = 7</div>
+                                    <div>2 – 4 – 12 – 48 – 240 – XXX = 1440</div>
+                                    <div>2 - 6 - 24 - 120 - **** = 720</div>
+                                    <div>3 - 5 - 8 - 13 - 21 - XX = 34</div>
+                                    <div>5 - 14 - 41 - 122 - XXX = 365</div>
+                                    <div>17 - 33 - 65 - 129 - XXX = 257</div>
+                                    <div>23 - 45 - 89 - 177 - XXX = 353</div>
+                                    <div>56 - 59 - 63 - 68 -74 - XX = 81</div>
+                                    <div>80 - 71 - 63 - 56 - XX = 50</div>
+                                    <div>99 – 92 – 86 – 81 – XX = 77</div>
+                                    <div>1212 - 2121 - 1212 - **** = 2121</div>
+                                    <div>1702 - 7021 - 0217 - **** = 2170</div>
+                                    <div>2109 - 1092 - 0921 - **** = 9210</div>
+                                    <div>2738 - 7382 - 3827 - **** = 8273</div>
+                                    <div>3941 - 9413 - 4139 - **** = 1394</div>
+                                    <div>3908 – 9083 – 0839 – **** = 8390</div>
+                                    <div>3987 – 9873 – 8739 – **** = 7398</div>
+                                    <div>4366 - 3664 - 6643 - **** = 6436</div>
+                                    <div>4634 – 6344 – 3446 – **** = 4463</div>
+                                    <div>4865 - 8654 - 6548 - **** = 5486</div>
+                                    <div>5040 - 720 - 120 - 24 - X = 6</div>
+                                    <div>5920 - 9205 - 2059 - XXXX = 0592</div>
+                                    <div>5336 - 3365 - 3653 - XXXX = 6533</div>
+                                    <div>7354 - 3547 - 5473 - **** = 4735</div>
+                                    <div>7771 - 1777 - 7177 - XXXX = 7717</div>
+                                    <div>9162 – 1629 – 6291 – XXXX = 2916</div>
+                                    <div>9183 – 1839 – 8391 – XXXX = 3918</div>
+                                    <div>9780 – 7809 – 8097 – XXXX = 0978</div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal pour ajouter une nouvelle station -->
+    <div id="add-station-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="modal-content bg-card-light dark:bg-card-dark rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="modal-header flex items-center justify-between p-6 border-b border-border-light dark:border-border-dark">
+                <h3 class="text-xl font-bold text-text-primary-light dark:text-text-primary-dark">Ajouter une nouvelle station</h3>
+                <span class="close text-2xl text-text-secondary-light dark:text-text-secondary-dark hover:text-primary cursor-pointer">&times;</span>
+            </div>
+            <div class="modal-body p-6">
+                <form id="add-station-form" class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-2">
+                        <label for="station-name" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Nom de la station :</label>
+                        <input type="text" id="station-name" required placeholder="Ex: Station Commerciale Alpha" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label for="station-system" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Système :</label>
+                        <input type="text" id="station-system" placeholder="Ex: Système Euclide" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label for="station-planet" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Planète :</label>
+                        <input type="text" id="station-planet" placeholder="Ex: Planète Terre" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                    </div>
+                    <div class="flex gap-2 justify-end mt-4">
+                        <button type="button" class="flex items-center gap-2 bg-gray-200 dark:bg-gray-600 text-text-primary-light dark:text-text-primary-dark px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors" id="cancel-add-station">Annuler</button>
+                        <button type="submit" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">Ajouter</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour ajouter une nouvelle colonie -->
+    <div id="add-colony-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="modal-content bg-card-light dark:bg-card-dark rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="modal-header flex items-center justify-between p-6 border-b border-border-light dark:border-border-dark">
+                <h3 class="text-xl font-bold text-text-primary-light dark:text-text-primary-dark">Ajouter une nouvelle colonie</h3>
+                <span class="close text-2xl text-text-secondary-light dark:text-text-secondary-dark hover:text-primary cursor-pointer">&times;</span>
+            </div>
+            <div class="modal-body p-6">
+                <form id="add-colony-form" class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-2">
+                        <label for="colony-name" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Nom de la colonie :</label>
+                        <input type="text" id="colony-name" required placeholder="Ex: Colonie Alpha" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label for="colony-system" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Système :</label>
+                        <input type="text" id="colony-system" placeholder="Ex: Système Euclide" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"/>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label for="colony-planet" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Planète :</label>
+                        <input type="text" id="colony-planet" placeholder="Ex: Planète Terre" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-dark"/>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label for="colony-description" class="text-sm font-semibold text-text-primary-light dark:text-text-primary-dark">Description :</label>
+                        <textarea id="colony-description" placeholder="Description de la colonie..." rows="3" class="w-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg px-4 py-2 focus:ring-primary focus:border-primary text-text-primary-light dark:text-text-primary-dark"></textarea>
+                    </div>
+                    <div class="flex gap-2 justify-end mt-4">
+                        <button type="button" class="flex items-center gap-2 bg-gray-200 dark:bg-gray-600 text-text-primary-light dark:text-text-primary-dark px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors" id="cancel-add-colony">Annuler</button>
+                        <button type="submit" class="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">Ajouter</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de configuration -->
+    <div id="config-modal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="modal-content bg-card-light dark:bg-card-dark rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="modal-header flex items-center justify-between p-6 border-b border-border-light dark:border-border-dark">
+                <h3 class="text-xl font-bold text-text-primary-light dark:text-text-primary-dark">Configuration</h3>
+                <span class="close text-2xl text-text-secondary-light dark:text-text-secondary-dark hover:text-primary cursor-pointer">&times;</span>
+            </div>
+            <div class="modal-body p-6">
+                <div id="config-error-message" class="hidden bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 px-4 py-3 rounded-lg mb-4 text-sm"></div>
+                <div class="flex flex-col gap-3">
+                    <button id="export-btn" class="flex items-center justify-center gap-2 bg-indigo-500 text-white px-4 py-3 rounded-lg text-sm font-semibold hover:bg-indigo-600 transition-colors">
+                        <span class="material-symbols-outlined !text-xl">download</span> Exporter
+                    </button>
+                    <button id="import-btn" class="flex items-center justify-center gap-2 bg-gray-200 dark:bg-gray-600 text-text-primary-light dark:text-text-primary-dark px-4 py-3 rounded-lg text-sm font-semibold hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors">
+                        <span class="material-symbols-outlined !text-xl">upload</span> Importer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
